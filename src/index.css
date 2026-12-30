@@ -1,0 +1,431 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-heading: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  --font-script: "Great Vibes", "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  /* Blush Sakura & Champagne Gold Palette */
+  --color-paper: #FDF6F5;
+  --color-blush-soft: #FCEEEF;
+  --color-blush-wave: #F6D8E0;
+  --color-surface: #FFFFFF;
+  --color-border-hair: #EFE0DC;
+  --color-ink: #2D1F1D;
+  --color-ink-muted: #66524F;
+  --color-ink-subtle: #8B7470;
+  --color-berry: #BE4B6C;
+  --color-berry-dark: #A23A58;
+  --color-gold: #C8984E;
+  --color-gold-soft: #F7EBDA;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+/* Soft blush-ivory silk canvas with warm diffused sakura glow */
+.cotton-paper {
+  background-color: #FDF6F5;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% 10%, rgba(246, 206, 217, 0.45), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 88% 18%, rgba(252, 224, 232, 0.55), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 50% 95%, rgba(247, 230, 205, 0.35), transparent 70%);
+}
+
+.sage-paper {
+  background-color: #FCF0F2;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 8% 20%, rgba(245, 202, 214, 0.52), transparent 65%),
+    radial-gradient(ellipse 70% 55% at 92% 75%, rgba(245, 202, 214, 0.52), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255, 250, 248, 0.85), transparent 75%);
+}
+
+.pressed-frame {
+  box-shadow:
+    0 18px 42px -20px rgba(178, 88, 110, 0.22),
+    0 4px 14px -6px rgba(120, 62, 74, 0.08);
+}
+
+.heading-editorial {
+  font-family: var(--font-heading);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  background-image: linear-gradient(135deg, #2D1F1D 0%, #4A2830 58%, #8F3D57 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Botanical canopy breeze sway (compositor-only) */
+@keyframes canopy-sway {
+  0%, 100% {
+    transform: rotate(-0.7deg) translateX(0px);
+  }
+  50% {
+    transform: rotate(0.9deg) translateX(2.5px);
+  }
+}
+
+@keyframes branch-sway {
+  0%, 100% {
+    transform: rotate(-0.5deg);
+  }
+  50% {
+    transform: rotate(0.6deg);
+  }
+}
+
+@keyframes wing-left {
+  0%, 100% {
+    transform: scaleX(1) rotate(-4deg);
+  }
+  50% {
+    transform: scaleX(0.32) rotate(-14deg);
+  }
+}
+
+@keyframes wing-right {
+  0%, 100% {
+    transform: scaleX(1) rotate(4deg);
+  }
+  50% {
+    transform: scaleX(0.32) rotate(14deg);
+  }
+}
+
+@keyframes blossom-float {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.78;
+  }
+  85% {
+    opacity: 0.58;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 38px), var(--drift-y, 140px), 0) rotate(var(--drift-rot, 140deg));
+    opacity: 0;
+  }
+}
+
+@keyframes petal-burst {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.9) rotate(0deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--bx, 40px), var(--by, 85px), 0) scale(0.45) rotate(var(--br, 220deg));
+    opacity: 0;
+  }
+}
+
+@keyframes candle-flicker {
+  0%, 100% {
+    transform: scale(1) rotate(-1deg);
+    opacity: 0.96;
+  }
+  25% {
+    transform: scale(1.06, 0.95) rotate(1.5deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.95, 1.07) rotate(-2deg);
+    opacity: 0.9;
+  }
+  75% {
+    transform: scale(1.04, 0.98) rotate(1deg);
+    opacity: 0.98;
+  }
+}
+
+@keyframes smoke-rise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(-18px) translateX(5px) scale(1.1);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(-38px) translateX(-4px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes digit-tick {
+  0% {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes float-soft {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%, 100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes orb-glow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.72;
+  }
+}
+
+@keyframes prelude-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-canopy-sway {
+  animation: canopy-sway 7.5s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.animate-branch-sway {
+  animation: branch-sway 9s ease-in-out infinite;
+  transform-origin: left top;
+}
+
+.animate-branch-sway-right {
+  animation: branch-sway 10.5s ease-in-out infinite reverse;
+  transform-origin: right top;
+}
+
+.butterfly-wing-left {
+  animation: wing-left var(--flap-dur, 0.42s) ease-in-out infinite;
+  transform-origin: 24px 20px;
+}
+
+.butterfly-wing-right {
+  animation: wing-right var(--flap-dur, 0.42s) ease-in-out infinite;
+  transform-origin: 24px 20px;
+}
+
+.animate-blossom-float {
+  animation: blossom-float var(--float-dur, 11s) ease-in-out infinite;
+}
+
+.animate-petal-burst {
+  animation: petal-burst 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-candle-flicker {
+  animation: candle-flicker 1.6s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.animate-smoke-rise {
+  animation: smoke-rise 2.2s ease-out forwards;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-digit-tick {
+  animation: digit-tick 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-soft {
+  animation: float-soft 4.2s ease-in-out infinite;
+}
+
+.animate-shimmer-sweep {
+  animation: shimmer-sweep 6.5s ease-in-out infinite;
+}
+
+.animate-orb-glow {
+  animation: orb-glow 4.6s ease-in-out infinite;
+}
+
+.animate-prelude-progress {
+  transform-origin: left center;
+  animation: prelude-progress 10.5s linear forwards;
+}
+
+.animate-eq-bar {
+  transform-origin: center bottom;
+  animation: eq-bar 0.9s ease-in-out infinite;
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 14s linear infinite;
+}
+
+.envelope-perspective {
+  perspective: 1100px;
+}
+
+.envelope-flap {
+  transform-origin: top center;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.envelope-flap-open {
+  transform: rotateX(-172deg);
+}
+
+.envelope-letter {
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+}
+
+.envelope-letter-open {
+  transform: translateY(-48px);
+}
+
+/* Interactive scroll-reveal choreography (GPU-composited) */
+.scroll-reveal {
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: var(--reveal-dur, 760ms);
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal[data-reveal="fade-up"] {
+  transform: translate3d(0, 28px, 0);
+}
+
+.scroll-reveal[data-reveal="fade-left"] {
+  transform: translate3d(-32px, 0, 0);
+}
+
+.scroll-reveal[data-reveal="fade-right"] {
+  transform: translate3d(32px, 0, 0);
+}
+
+.scroll-reveal[data-reveal="scale"] {
+  transform: scale(0.94) translate3d(0, 14px, 0);
+}
+
+.scroll-reveal[data-reveal="unfold"] {
+  transform: translate3d(0, 22px, 0) scale(0.975);
+}
+
+.scroll-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@keyframes opening-bloom {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-opening-bloom {
+  animation: opening-bloom 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-canopy-sway,
+  .animate-branch-sway,
+  .animate-branch-sway-right,
+  .butterfly-wing-left,
+  .butterfly-wing-right,
+  .animate-blossom-float,
+  .animate-petal-burst,
+  .animate-candle-flicker,
+  .animate-smoke-rise,
+  .animate-fade-up,
+  .animate-digit-tick,
+  .animate-float-soft,
+  .animate-shimmer-sweep,
+  .animate-orb-glow,
+  .animate-prelude-progress,
+  .animate-opening-bloom,
+  .animate-eq-bar,
+  .animate-vinyl-spin {
+    animation: none !important;
+  }
+  .scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .envelope-flap,
+  .envelope-letter {
+    transition: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

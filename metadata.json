@@ -1,0 +1,6 @@
+{
+  "name": "Untuk Sheril — Ulang Tahun ke-20",
+  "description": "Hadiah ulang tahun digital personal, hangat, dan interaktif dari Paul untuk Sheril (1 Januari 2027), lengkap dengan ruang Admin khusus untuk mengelola foto, lagu, surat, timeline, kuis, dan harapan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
