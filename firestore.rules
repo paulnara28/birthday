@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'paulnara123@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidSiteMeta(data) {
+      return data.keys().hasAll(['recipientName', 'senderName', 'age', 'privacyGateEnabled', 'privacyGateHint'])
+        && data.keys().hasOnly(['recipientName', 'senderName', 'age', 'celebrationDateLabel', 'privacyGateEnabled', 'privacyGateHint', 'privacyCodeHash', 'updatedAt'])
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.age is number && data.age >= 1 && data.age <= 150
+        && isOptString(data, 'celebrationDateLabel', 80)
+        && data.privacyGateEnabled is bool
+        && data.privacyGateHint is string && data.privacyGateHint.size() <= 180
+        && isOptString(data, 'privacyCodeHash', 128)
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidLetter(data) {
+      return data.keys().hasAll(['recipientName', 'senderName', 'age', 'heroTitle', 'letterBody'])
+        && data.keys().hasOnly([
+          'recipientName', 'senderName', 'age', 'birthDateLabel', 'celebrationDateLabel',
+          'envelopeSubtitle', 'heroTitle', 'heroSubtitle', 'letterHeading', 'letterGreeting',
+          'letterBody', 'letterClosing', 'closingQuote', 'updatedAt'
+        ])
+        && data.recipientName is string && data.recipientName.size() <= 80
+        && data.senderName is string && data.senderName.size() <= 80
+        && data.age is number && data.age >= 1 && data.age <= 150
+        && isOptString(data, 'birthDateLabel', 80)
+        && isOptString(data, 'celebrationDateLabel', 80)
+        && isOptString(data, 'envelopeSubtitle', 500)
+        && data.heroTitle is string && data.heroTitle.size() <= 160
+        && isOptString(data, 'heroSubtitle', 1200)
+        && isOptString(data, 'letterHeading', 160)
+        && isOptString(data, 'letterGreeting', 100)
+        && data.letterBody is string && data.letterBody.size() <= 6000
+        && isOptString(data, 'letterClosing', 120)
+        && isOptString(data, 'closingQuote', 400)
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidCountdown(data) {
+      return data.keys().hasAll(['targetIso', 'dateLabel', 'showRundown'])
+        && data.keys().hasOnly(['targetIso', 'dateLabel', 'title', 'showRundown', 'updatedAt'])
+        && data.targetIso is string && data.targetIso.size() <= 40
+        && data.dateLabel is string && data.dateLabel.size() <= 80
+        && isOptString(data, 'title', 120)
+        && data.showRundown is bool
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['kind', 'url', 'title', 'category', 'order'])
+        && data.keys().hasOnly([
+          'id', 'kind', 'url', 'title', 'caption', 'story',
+          'dateLabel', 'category', 'order', 'createdAt', 'motif',
+          'customEdited', 'updatedAt'
+        ])
+        && isOptString(data, 'id', 128)
+        && data.kind in ['image', 'video']
+        && data.url is string && data.url.size() <= 600
+        && data.title is string && data.title.size() <= 120
+        && isOptString(data, 'caption', 280)
+        && isOptString(data, 'story', 2000)
+        && isOptString(data, 'dateLabel', 60)
+        && data.category is string && data.category.size() <= 40
+        && data.order is number && data.order >= 0 && data.order <= 5000
+        && isOptString(data, 'createdAt', 60)
+        && (!('motif' in data) || data.motif in ['rose', 'envelope', 'camera', 'moon', 'spark', 'book'])
+        && isOptBool(data, 'customEdited')
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidTimelineItem(data) {
+      return data.keys().hasAll(['dateLabel', 'title', 'description', 'order'])
+        && data.keys().hasOnly(['id', 'dateLabel', 'title', 'description', 'imageUrl', 'order', 'updatedAt'])
+        && isOptString(data, 'id', 128)
+        && data.dateLabel is string && data.dateLabel.size() <= 60
+        && data.title is string && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && isOptString(data, 'imageUrl', 600)
+        && data.order is number && data.order >= 0 && data.order <= 5000
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidQuizQuestion(data) {
+      return data.keys().hasAll(['question', 'options', 'correctIndex'])
+        && data.keys().hasOnly(['id', 'question', 'options', 'correctIndex', 'rightFeedback', 'wrongFeedback', 'order', 'customEdited', 'updatedAt'])
+        && isOptString(data, 'id', 128)
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 300
+        && data.options is list && data.options.size() >= 2 && data.options.size() <= 4
+        && data.options[0] is string && data.options[0].size() <= 140
+        && data.options[1] is string && data.options[1].size() <= 140
+        && (data.options.size() < 3 || (data.options[2] is string && data.options[2].size() <= 140))
+        && (data.options.size() < 4 || (data.options[3] is string && data.options[3].size() <= 140))
+        && data.correctIndex is number && data.correctIndex >= 0 && data.correctIndex < data.options.size()
+        && isOptString(data, 'rightFeedback', 300)
+        && isOptString(data, 'wrongFeedback', 300)
+        && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 5000))
+        && isOptBool(data, 'customEdited')
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidMusicTrack(data) {
+      return data.keys().hasAll(['mode', 'title', 'order'])
+        && data.keys().hasOnly([
+          'id', 'mode', 'title', 'artist', 'mp3Url', 'spotifyUrl',
+          'youtubeUrl', 'spotifyEmbedUrl', 'youtubeEmbedUrl', 'order', 'updatedAt'
+        ])
+        && isOptString(data, 'id', 128)
+        && data.mode in ['musicbox', 'mp3', 'spotify', 'youtube']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isOptString(data, 'artist', 120)
+        && isOptString(data, 'mp3Url', 600)
+        && isOptString(data, 'spotifyUrl', 600)
+        && isOptString(data, 'youtubeUrl', 600)
+        && isOptString(data, 'spotifyEmbedUrl', 600)
+        && isOptString(data, 'youtubeEmbedUrl', 600)
+        && data.order is number && data.order >= 0 && data.order <= 500
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidWish(data) {
+      return data.keys().hasAll(['author', 'message', 'candlesBlown', 'createdAt'])
+        && data.keys().hasOnly(['author', 'message', 'candlesBlown', 'createdAt'])
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.candlesBlown is number && data.candlesBlown >= 0 && data.candlesBlown <= 100
+        && data.createdAt == request.time;
+    }
+
+    // Health check document used once on startup
+    match /test/connection {
+      allow get: if true;
+      allow write: if false;
+    }
+
+    // Admin role documents (immutable via client)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Public birthday site config documents (meta, letter, countdown)
+    match /site/{docId} {
+      allow get: if isValidId(docId) && docId in ['meta', 'letter', 'countdown'];
+      allow list: if false;
+      allow create, update: if isSignedIn() && isValidId(docId) && (
+        (docId == 'meta' && isValidSiteMeta(incoming())) ||
+        (docId == 'letter' && isValidLetter(incoming())) ||
+        (docId == 'countdown' && isValidCountdown(incoming()))
+      ) && isAdmin();
+      allow delete: if false;
+    }
+
+    // Public album photos & stories (Owner-only writes)
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create, update: if isSignedIn() && isValidId(itemId) && isValidGalleryItem(incoming()) && isAdmin();
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // Public journey timeline (Owner-only writes)
+    match /timeline/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create, update: if isSignedIn() && isValidId(itemId) && isValidTimelineItem(incoming()) && isAdmin();
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // Public quiz questions (Owner-only writes)
+    match /quiz/{questionId} {
+      allow get: if isValidId(questionId);
+      allow list: if true;
+      allow create, update: if isSignedIn() && isValidId(questionId) && isValidQuizQuestion(incoming()) && isAdmin();
+      allow delete: if isAdmin() && isValidId(questionId);
+    }
+
+    // Public music playlist (Owner-only writes)
+    match /music/{trackId} {
+      allow get: if isValidId(trackId);
+      allow list: if true;
+      allow create, update: if isSignedIn() && isValidId(trackId) && isValidMusicTrack(incoming()) && isAdmin();
+      allow delete: if isAdmin() && isValidId(trackId);
+    }
+
+    // Private wishes: visitors may create, ONLY Owner may read/list/delete
+    match /wishes/{wishId} {
+      allow get: if isAdmin() && isValidId(wishId);
+      allow list: if isAdmin();
+      allow create: if isValidId(wishId) && isValidWish(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(wishId);
+    }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "SiteMeta": {
+      "title": "SiteMeta",
+      "description": "Public site configuration and privacy gate settings for the birthday page.",
+      "type": "object",
+      "properties": {
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "number" },
+        "celebrationDateLabel": { "type": "string", "maxLength": 80 },
+        "privacyGateEnabled": { "type": "boolean" },
+        "privacyGateHint": { "type": "string", "maxLength": 180 },
+        "privacyCodeHash": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientName", "senderName", "age", "privacyGateEnabled", "privacyGateHint"]
+    },
+    "Letter": {
+      "title": "Letter",
+      "description": "Hero copy and digital birthday letter content.",
+      "type": "object",
+      "properties": {
+        "recipientName": { "type": "string", "maxLength": 80 },
+        "senderName": { "type": "string", "maxLength": 80 },
+        "age": { "type": "number" },
+        "birthDateLabel": { "type": "string", "maxLength": 80 },
+        "celebrationDateLabel": { "type": "string", "maxLength": 80 },
+        "envelopeSubtitle": { "type": "string", "maxLength": 500 },
+        "heroTitle": { "type": "string", "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "maxLength": 1200 },
+        "letterHeading": { "type": "string", "maxLength": 160 },
+        "letterGreeting": { "type": "string", "maxLength": 100 },
+        "letterBody": { "type": "string", "maxLength": 6000 },
+        "letterClosing": { "type": "string", "maxLength": 120 },
+        "closingQuote": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientName", "senderName", "age", "heroTitle", "letterBody"]
+    },
+    "Countdown": {
+      "title": "Countdown",
+      "description": "Birthday countdown target date and label.",
+      "type": "object",
+      "properties": {
+        "targetIso": { "type": "string", "maxLength": 40 },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 120 },
+        "showRundown": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetIso", "dateLabel", "showRundown"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "A single photo or video memory in the album.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["image", "video"] },
+        "url": { "type": "string", "maxLength": 600 },
+        "title": { "type": "string", "maxLength": 120 },
+        "caption": { "type": "string", "maxLength": 280 },
+        "story": { "type": "string", "maxLength": 2000 },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "maxLength": 40 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "motif": { "type": "string", "enum": ["rose", "envelope", "camera", "moon", "spark", "book"] },
+        "customEdited": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "url", "title", "category", "order"]
+    },
+    "TimelineItem": {
+      "title": "TimelineItem",
+      "description": "A stage in the journey timeline.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateLabel", "title", "description", "order"]
+    },
+    "QuizQuestion": {
+      "title": "QuizQuestion",
+      "description": "A multiple-choice memory quiz question.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "question": { "type": "string", "maxLength": 300 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "number" },
+        "rightFeedback": { "type": "string", "maxLength": 300 },
+        "wrongFeedback": { "type": "string", "maxLength": 300 },
+        "order": { "type": "number" },
+        "customEdited": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "options", "correctIndex"]
+    },
+    "MusicTrack": {
+      "title": "MusicTrack",
+      "description": "A single track in the birthday playlist.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["musicbox", "mp3", "spotify", "youtube"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "artist": { "type": "string", "maxLength": 120 },
+        "mp3Url": { "type": "string", "maxLength": 600 },
+        "spotifyUrl": { "type": "string", "maxLength": 600 },
+        "youtubeUrl": { "type": "string", "maxLength": 600 },
+        "spotifyEmbedUrl": { "type": "string", "maxLength": 600 },
+        "youtubeEmbedUrl": { "type": "string", "maxLength": 600 },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mode", "title", "order"]
+    },
+    "Wish": {
+      "title": "Wish",
+      "description": "A private birthday wish submitted by a visitor and readable only by the Owner.",
+      "type": "object",
+      "properties": {
+        "author": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "candlesBlown": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["author", "message", "candlesBlown", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site/{docId}": {
+      "schema": { "$ref": "#/entities/SiteMeta" },
+      "description": "Singleton site documents: meta, letter, countdown."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Album Kenangan photos and stories."
+    },
+    "/timeline/{itemId}": {
+      "schema": { "$ref": "#/entities/TimelineItem" },
+      "description": "Journey timeline stages."
+    },
+    "/quiz/{questionId}": {
+      "schema": { "$ref": "#/entities/QuizQuestion" },
+      "description": "Interactive birthday quiz questions."
+    },
+    "/music/{trackId}": {
+      "schema": { "$ref": "#/entities/MusicTrack" },
+      "description": "Birthday playlist tracks."
+    },
+    "/wishes/{wishId}": {
+      "schema": { "$ref": "#/entities/Wish" },
+      "description": "Private wishes submitted by visitors; readable and deletable only by Owner."
+    }
+  }
+}

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowRight, Menu, Pause, Play, X } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import type {
   AdminOverviewData,
-  AdminStatusResponse,
   PublicBirthdayContent,
 } from './types';
 import {
   fetchAdminOverview,
-  fetchAdminStatus,
   fetchPublicContent,
   unlockViewer,
 } from './lib/api';
+import { signOutOwner, subscribeAuthState } from './lib/firebase';
+import { isOwnerEmail } from './lib/firestoreStore';
 import { LandingScreen } from './components/LandingScreen';
 import { FollowButterflyGame } from './components/FollowButterflyGame';
 import { MusicController } from './components/MusicController';
@@ -70,11 +71,16 @@ export default function App() {
   );
   const activeSection = useActiveSection(sectionIds);
 
-  // Admin state (session token strictly in React memory, never localStorage)
-  const [adminToken, setAdminToken] = useState<string>('');
-  const [adminStatus, setAdminStatus] = useState<AdminStatusResponse | null>(null);
+  // Owner Firebase Auth state
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
   const [adminData, setAdminData] = useState<AdminOverviewData | null>(null);
   const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState('');
+
+  const isAuthorizedOwner = Boolean(
+    authUser && authUser.emailVerified && isOwnerEmail(authUser.email),
+  );
 
   const navigate = useCallback((next: 'public' | 'admin') => {
     const targetPath = next === 'admin' ? '/admin' : '/';
@@ -89,6 +95,17 @@ export default function App() {
     const onPop = () => setRoute(isAdminPath() ? 'admin' : 'public');
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeAuthState((user) => {
+      setAuthUser(user);
+      setAuthReady(true);
+      if (!user || !user.emailVerified || !isOwnerEmail(user.email)) {
+        setAdminData(null);
+      }
+    });
+    return () => unsubscribe();
   }, []);
 
   const loadPublic = useCallback(async (tokenOverride?: string) => {
@@ -108,30 +125,25 @@ export default function App() {
     loadPublic();
   }, [loadPublic]);
 
-  const loadAdmin = useCallback(async (tokenOverride?: string) => {
-    const tk = tokenOverride ?? adminToken;
+  const loadAdminOverview = useCallback(async () => {
     setAdminLoading(true);
+    setAdminError('');
     try {
-      const status = await fetchAdminStatus(tk);
-      setAdminStatus(status);
-      if (status.authenticated && tk) {
-        const overview = await fetchAdminOverview(tk);
-        setAdminData(overview);
-      } else {
-        setAdminData(null);
-      }
+      const overview = await fetchAdminOverview('firebase');
+      setAdminData(overview);
     } catch {
       setAdminData(null);
+      setAdminError('Gagal memuat data Owner dari database cloud. Pastikan koneksi internet aktif lalu coba masuk lagi.');
     } finally {
       setAdminLoading(false);
     }
-  }, [adminToken]);
+  }, []);
 
   useEffect(() => {
-    if (route === 'admin') {
-      loadAdmin();
+    if (route === 'admin' && authReady && isAuthorizedOwner) {
+      loadAdminOverview();
     }
-  }, [route, loadAdmin]);
+  }, [route, authReady, isAuthorizedOwner, loadAdminOverview]);
 
   const handleUnlockViewer = async (code: string) => {
     const res = await unlockViewer(code);
@@ -139,29 +151,19 @@ export default function App() {
     await loadPublic(res.token);
   };
 
-  const handleAdminAuthenticated = async (token: string, email: string) => {
-    setAdminToken(token);
-    setAdminStatus((prev) => ({
-      setupRequired: false,
-      envManaged: prev?.envManaged ?? false,
-      adminEmailConfigured: Boolean(email),
-      adminEmailHint: '',
-      authenticated: true,
-      email,
-    }));
-    const overview = await fetchAdminOverview(token);
-    setAdminData(overview);
+  const handleAdminAuthenticated = async (_email: string) => {
+    await loadAdminOverview();
   };
 
-  const handleAdminLogout = () => {
-    setAdminToken('');
+  const handleAdminLogout = async () => {
+    await signOutOwner();
     setAdminData(null);
-    setAdminStatus((prev) => (prev ? { ...prev, authenticated: false, email: undefined } : prev));
+    setAdminError('');
   };
 
   // --- ADMIN ROUTE ---
   if (route === 'admin') {
-    if (adminLoading || !adminStatus) {
+    if (!authReady || (isAuthorizedOwner && adminLoading && !adminData)) {
       return (
         <div className="relative flex min-h-screen items-center justify-center bg-[#FDF6F5] text-sm text-[#66524F]">
           <InteractiveButterflies mode="edge" />
@@ -169,10 +171,14 @@ export default function App() {
         </div>
       );
     }
-    if (!adminToken || !adminStatus.authenticated || !adminData) {
+    if (!isAuthorizedOwner || !adminData) {
+      const unauthorizedMessage =
+        authUser && !isAuthorizedOwner
+          ? 'Akun Google ini bukan akun Owner yang berwenang mengakses halaman ini.'
+          : adminError;
       return (
         <AdminAuthGate
-          status={adminStatus}
+          externalError={unauthorizedMessage}
           onAuthenticated={handleAdminAuthenticated}
           onBackToSite={() => navigate('public')}
         />
@@ -180,9 +186,9 @@ export default function App() {
     }
     return (
       <AdminDashboard
-        token={adminToken}
-        email={adminStatus.email}
-        envManaged={adminStatus.envManaged}
+        token="firebase"
+        email={authUser?.email || undefined}
+        envManaged={true}
         initialData={adminData}
         onDataChange={() => loadPublic(viewerToken)}
         onLogout={handleAdminLogout}

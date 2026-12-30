@@ -220,7 +220,7 @@ export function AdminDashboard({
             if (document.visibilityState === 'visible') {
               syncFn(true);
             }
-          }, 15_000)
+          }, 60_000)
         : null;
     return () => {
       window.removeEventListener('focus', onFocus);
@@ -995,7 +995,7 @@ export function AdminDashboard({
                     Daftar Galeri ({gallery.length})
                   </h2>
                   <p className="mt-0.5 text-xs text-[#8B7470]">
-                    Khusus Owner tersimpan di server dan sinkron di semua perangkat
+                    Khusus Owner tersimpan di database cloud dan sinkron di semua perangkat
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -1419,7 +1419,7 @@ export function AdminDashboard({
                     Playlist Lagu ({tracks.length} / {MAX_TRACKS})
                   </h2>
                   <p className="mt-0.5 text-xs text-[#8B7470]">
-                    Khusus Owner tersimpan di server dan sinkron di semua perangkat
+                    Khusus Owner tersimpan di database cloud dan sinkron di semua perangkat
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -1825,7 +1825,7 @@ export function AdminDashboard({
                     Daftar Pertanyaan ({quiz.length})
                   </h2>
                   <p className="mt-0.5 text-xs text-[#8B7470]">
-                    Khusus Owner tersimpan di server dan sinkron di semua perangkat
+                    Khusus Owner tersimpan di database cloud dan sinkron di semua perangkat
                   </p>
                 </div>
                 <button
@@ -1899,7 +1899,7 @@ export function AdminDashboard({
                   Doa dan Harapan ({wishes.length})
                 </h2>
                 <p className="mt-0.5 text-xs text-[#8B7470]">
-                  Tersimpan aman di server agar tetap ada saat halaman dimuat ulang dan bisa dilihat Owner di semua perangkat
+                  Tersimpan aman di database cloud agar tetap ada saat halaman dimuat ulang dan bisa dilihat Owner di semua perangkat
                 </p>
               </div>
               <button

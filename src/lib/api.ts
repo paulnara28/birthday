@@ -10,285 +10,220 @@ import type {
   TimelineItem,
   WishEntry,
 } from '../types';
-
-async function parseJson<T>(res: Response): Promise<T> {
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const message =
-      data && typeof (data as { error?: unknown }).error === 'string'
-        ? (data as { error: string }).error
-        : `Terjadi kesalahan (${res.status}).`;
-    throw new Error(message);
-  }
-  return data as T;
-}
+import { auth } from './firebase';
+import {
+  addGalleryCloud,
+  addQuizCloud,
+  addTimelineCloud,
+  deleteGalleryCloud,
+  deleteQuizCloud,
+  deleteTimelineCloud,
+  deleteWishCloud,
+  fetchAdminOverviewCloud,
+  fetchGalleryCloud,
+  fetchMusicCloud,
+  fetchPublicContentCloud,
+  fetchQuizCloud,
+  fetchWishesCloud,
+  isOwnerEmail,
+  reorderGalleryCloud,
+  reorderTimelineCloud,
+  saveCountdownCloud,
+  saveLetterCloud,
+  saveMusicCloud,
+  saveSettingsCloud,
+  submitWishCloud,
+  updateGalleryCloud,
+  updateQuizCloud,
+  updateTimelineCloud,
+  verifyViewerPasscodeCloud,
+} from './firestoreStore';
 
 export async function fetchPublicContent(viewerToken?: string): Promise<PublicBirthdayContent> {
-  const headers: Record<string, string> = {};
-  if (viewerToken) headers['X-Viewer-Token'] = viewerToken;
-  const res = await fetch('/api/content', { headers });
-  return parseJson<PublicBirthdayContent>(res);
+  return fetchPublicContentCloud(Boolean(viewerToken));
 }
 
 export async function unlockViewer(code: string): Promise<{ token: string }> {
-  const res = await fetch('/api/viewer/unlock', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code }),
-  });
-  return parseJson<{ token: string }>(res);
+  const token = await verifyViewerPasscodeCloud(code);
+  return { token };
 }
 
 export async function submitWish(
   payload: { author: string; message: string; candlesBlown: number },
-  viewerToken?: string,
+  _viewerToken?: string,
 ): Promise<{ ok: boolean; id: string; createdAt: string }> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (viewerToken) headers['X-Viewer-Token'] = viewerToken;
-  const res = await fetch('/api/wishes', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-  });
-  return parseJson(res);
+  return submitWishCloud(payload);
 }
 
-function authHeaders(token: string, json = true): Record<string, string> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
-  if (json) headers['Content-Type'] = 'application/json';
-  return headers;
+export async function fetchAdminStatus(_token?: string): Promise<AdminStatusResponse> {
+  const user = auth.currentUser;
+  const authenticated = Boolean(user && user.emailVerified && isOwnerEmail(user.email));
+  return {
+    setupRequired: false,
+    envManaged: true,
+    adminEmailConfigured: true,
+    adminEmailHint: '',
+    authenticated,
+    email: authenticated ? user?.email || undefined : undefined,
+  };
 }
 
-export async function fetchAdminStatus(token: string): Promise<AdminStatusResponse> {
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch('/api/admin/status', { headers });
-  return parseJson<AdminStatusResponse>(res);
+export async function setupAdmin(
+  _email: string,
+  _password: string,
+): Promise<{ token: string; email: string }> {
+  throw new Error('Gunakan tombol Masuk dengan Google untuk akses Khusus Owner.');
 }
 
-export async function setupAdmin(email: string, password: string): Promise<{ token: string; email: string }> {
-  const res = await fetch('/api/admin/setup', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  return parseJson(res);
+export async function loginAdmin(
+  _email: string,
+  _password: string,
+): Promise<{ token: string; email: string }> {
+  throw new Error('Gunakan tombol Masuk dengan Google untuk akses Khusus Owner.');
 }
 
-export async function loginAdmin(email: string, password: string): Promise<{ token: string; email: string }> {
-  const res = await fetch('/api/admin/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  return parseJson(res);
+export async function fetchAdminOverview(_token?: string): Promise<AdminOverviewData> {
+  return fetchAdminOverviewCloud();
 }
 
-export async function fetchAdminOverview(token: string): Promise<AdminOverviewData> {
-  const res = await fetch('/api/admin/overview', { headers: authHeaders(token, false) });
-  return parseJson<AdminOverviewData>(res);
+export async function fetchAdminWishes(_token?: string): Promise<{ wishes: WishEntry[] }> {
+  const wishes = await fetchWishesCloud();
+  return { wishes };
 }
 
-export async function fetchAdminWishes(token: string): Promise<{ wishes: WishEntry[] }> {
-  const res = await fetch('/api/admin/wishes', { headers: authHeaders(token, false) });
-  return parseJson<{ wishes: WishEntry[] }>(res);
+export async function fetchAdminGallery(_token?: string): Promise<{ gallery: GalleryItem[] }> {
+  const gallery = await fetchGalleryCloud();
+  return { gallery };
 }
 
-export async function fetchAdminGallery(token: string): Promise<{ gallery: GalleryItem[] }> {
-  const res = await fetch('/api/admin/gallery', { headers: authHeaders(token, false) });
-  return parseJson<{ gallery: GalleryItem[] }>(res);
+export async function fetchAdminQuiz(_token?: string): Promise<{ quiz: QuizQuestion[] }> {
+  const quiz = await fetchQuizCloud();
+  return { quiz };
 }
 
-export async function fetchAdminQuiz(token: string): Promise<{ quiz: QuizQuestion[] }> {
-  const res = await fetch('/api/admin/quiz', { headers: authHeaders(token, false) });
-  return parseJson<{ quiz: QuizQuestion[] }>(res);
-}
-
-export async function fetchAdminMusic(token: string): Promise<{ music: MusicConfig }> {
-  const res = await fetch('/api/admin/music', { headers: authHeaders(token, false) });
-  return parseJson<{ music: MusicConfig }>(res);
+export async function fetchAdminMusic(_token?: string): Promise<{ music: MusicConfig }> {
+  const music = await fetchMusicCloud();
+  return { music };
 }
 
 export async function uploadMediaFile(
   token: string,
   file: File,
 ): Promise<{ url: string; kind: 'image' | 'video' | 'audio'; size: number }> {
-  const form = new FormData();
-  form.append('file', file);
-  const res = await fetch('/api/admin/upload', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  return parseJson(res);
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      throw new Error(
+        'Unggah file langsung tidak tersedia di hosting statis seperti Vercel atau Netlify. Silakan tempel tautan URL gambar video atau audio langsung di kolom URL.',
+      );
+    }
+    const data = await res.json();
+    if (!data || typeof data.url !== 'string') {
+      throw new Error('Unggah gagal silakan gunakan tautan URL media langsung.');
+    }
+    return data as { url: string; kind: 'image' | 'video' | 'audio'; size: number };
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('hosting statis')) {
+      throw err;
+    }
+    throw new Error(
+      'Unggah file langsung tidak tersedia saat ini. Silakan tempel tautan URL gambar video atau audio langsung di kolom URL.',
+    );
+  }
 }
 
-export async function saveLetter(token: string, letter: LetterContent): Promise<{ letter: LetterContent }> {
-  const res = await fetch('/api/admin/letter', {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(letter),
-  });
-  return parseJson(res);
+export async function saveLetter(_token: string, letter: LetterContent): Promise<{ letter: LetterContent }> {
+  return saveLetterCloud(letter);
 }
 
-export async function saveMusic(token: string, music: Partial<MusicConfig>): Promise<{ music: MusicConfig }> {
-  const res = await fetch('/api/admin/music', {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(music),
-  });
-  return parseJson(res);
+export async function saveMusic(_token: string, music: Partial<MusicConfig>): Promise<{ music: MusicConfig }> {
+  return saveMusicCloud(music);
 }
 
 export async function saveCountdown(
-  token: string,
+  _token: string,
   countdown: CountdownConfig,
 ): Promise<{ countdown: CountdownConfig }> {
-  const res = await fetch('/api/admin/countdown', {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(countdown),
-  });
-  return parseJson(res);
+  return saveCountdownCloud(countdown);
 }
 
-export async function addGalleryItem(token: string, item: Partial<GalleryItem>): Promise<{ item: GalleryItem }> {
-  const res = await fetch('/api/admin/gallery', {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(item),
-  });
-  return parseJson(res);
+export async function addGalleryItem(_token: string, item: Partial<GalleryItem>): Promise<{ item: GalleryItem }> {
+  return addGalleryCloud(item);
 }
 
 export async function updateGalleryItem(
-  token: string,
+  _token: string,
   id: string,
   item: Partial<GalleryItem>,
 ): Promise<{ item: GalleryItem }> {
-  const res = await fetch(`/api/admin/gallery/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(item),
-  });
-  return parseJson(res);
+  return updateGalleryCloud(id, item);
 }
 
-export async function reorderGallery(token: string, ids: string[]): Promise<{ gallery: GalleryItem[] }> {
-  const res = await fetch('/api/admin/gallery/reorder', {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify({ ids }),
-  });
-  return parseJson(res);
+export async function reorderGallery(_token: string, ids: string[]): Promise<{ gallery: GalleryItem[] }> {
+  return reorderGalleryCloud(ids);
 }
 
-export async function deleteGalleryItem(token: string, id: string): Promise<{ ok: boolean }> {
-  const res = await fetch(`/api/admin/gallery/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token, false),
-  });
-  return parseJson(res);
+export async function deleteGalleryItem(_token: string, id: string): Promise<{ ok: boolean }> {
+  return deleteGalleryCloud(id);
 }
 
-export async function addTimelineItem(token: string, item: Partial<TimelineItem>): Promise<{ item: TimelineItem }> {
-  const res = await fetch('/api/admin/timeline', {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(item),
-  });
-  return parseJson(res);
+export async function addTimelineItem(_token: string, item: Partial<TimelineItem>): Promise<{ item: TimelineItem }> {
+  return addTimelineCloud(item);
 }
 
 export async function updateTimelineItem(
-  token: string,
+  _token: string,
   id: string,
   item: Partial<TimelineItem>,
 ): Promise<{ item: TimelineItem }> {
-  const res = await fetch(`/api/admin/timeline/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(item),
-  });
-  return parseJson(res);
+  return updateTimelineCloud(id, item);
 }
 
-export async function reorderTimeline(token: string, ids: string[]): Promise<{ timeline: TimelineItem[] }> {
-  const res = await fetch('/api/admin/timeline-reorder', {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify({ ids }),
-  });
-  return parseJson(res);
+export async function reorderTimeline(_token: string, ids: string[]): Promise<{ timeline: TimelineItem[] }> {
+  return reorderTimelineCloud(ids);
 }
 
-export async function deleteTimelineItem(token: string, id: string): Promise<{ ok: boolean }> {
-  const res = await fetch(`/api/admin/timeline/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token, false),
-  });
-  return parseJson(res);
+export async function deleteTimelineItem(_token: string, id: string): Promise<{ ok: boolean }> {
+  return deleteTimelineCloud(id);
 }
 
-export async function addQuizQuestion(token: string, item: Partial<QuizQuestion>): Promise<{ item: QuizQuestion }> {
-  const res = await fetch('/api/admin/quiz', {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(item),
-  });
-  return parseJson(res);
+export async function addQuizQuestion(_token: string, item: Partial<QuizQuestion>): Promise<{ item: QuizQuestion }> {
+  return addQuizCloud(item);
 }
 
 export async function updateQuizQuestion(
-  token: string,
+  _token: string,
   id: string,
   item: Partial<QuizQuestion>,
 ): Promise<{ item: QuizQuestion }> {
-  const res = await fetch(`/api/admin/quiz/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(item),
-  });
-  return parseJson(res);
+  return updateQuizCloud(id, item);
 }
 
-export async function deleteQuizQuestion(token: string, id: string): Promise<{ ok: boolean }> {
-  const res = await fetch(`/api/admin/quiz/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token, false),
-  });
-  return parseJson(res);
+export async function deleteQuizQuestion(_token: string, id: string): Promise<{ ok: boolean }> {
+  return deleteQuizCloud(id);
 }
 
 export async function saveSettings(
-  token: string,
+  _token: string,
   payload: { privacyGateEnabled: boolean; privacyGateHint: string; privacyCode?: string },
 ): Promise<{ settings: { privacyGateEnabled: boolean; privacyGateHint: string; hasPrivacyCode: boolean } }> {
-  const res = await fetch('/api/admin/settings', {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
-  });
-  return parseJson(res);
+  return saveSettingsCloud(payload);
 }
 
-export async function deleteWish(token: string, id: string): Promise<{ ok: boolean }> {
-  const res = await fetch(`/api/admin/wishes/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token, false),
-  });
-  return parseJson(res);
+export async function deleteWish(_token: string, id: string): Promise<{ ok: boolean }> {
+  return deleteWishCloud(id);
 }
 
 export async function changeAdminPassword(
-  token: string,
-  payload: { email: string; currentPassword: string; newPassword: string },
+  _token: string,
+  _payload: { email: string; currentPassword: string; newPassword: string },
 ): Promise<{ ok: boolean }> {
-  const res = await fetch('/api/admin/change-password', {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
-  });
-  return parseJson(res);
+  throw new Error('Autentikasi Owner menggunakan akun Google sehingga tidak memakai password lokal.');
 }
